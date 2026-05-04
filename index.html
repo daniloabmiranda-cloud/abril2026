@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Masterplan — Dashboard de Mídia</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;0,9..40,800&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #06090F; --card: #0E1320; --card2: #141C2E; --border: #1B2640;
+    --acc: #3B82F6; --grn: #10B981; --grnD: #064E3B; --red: #EF4444; --redD: #7F1D1D;
+    --org: #F59E0B; --pur: #8B5CF6; --cyn: #06B6D4; --pnk: #EC4899;
+    --txt: #E2E8F0; --dim: #94A3B8; --mut: #64748B;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--txt); min-height: 100vh; }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, var(--card), #080C16);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 24px 0;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-top { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .logo {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--acc), var(--pur));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 800; color: #fff; flex-shrink: 0;
+  }
+  .header-title { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
+  .header-sub { font-size: 11px; color: var(--mut); }
+
+  /* TABS */
+  .tabs { display: flex; gap: 2px; overflow-x: auto; }
+  .tab-btn {
+    padding: 9px 16px; border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent; color: var(--dim);
+    cursor: pointer; font-size: 12px; font-weight: 500;
+    white-space: nowrap; border-radius: 7px 7px 0 0;
+    transition: all 0.2s; font-family: inherit;
+  }
+  .tab-btn.active {
+    border-bottom-color: var(--acc);
+    background: rgba(59,130,246,0.08);
+    color: var(--acc); font-weight: 700;
+  }
+
+  /* CONTENT */
+  .content { padding: 22px 24px 36px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* KPI */
+  .kpi-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+  .kpi {
+    background: linear-gradient(135deg, var(--card), var(--card2));
+    border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px; flex: 1 1 180px; min-width: 160px;
+    position: relative; overflow: hidden;
+  }
+  .kpi::before {
+    content: ''; position: absolute; top: -18px; right: -18px;
+    width: 72px; height: 72px; border-radius: 50%;
+    background: var(--kpi-color, var(--acc)); opacity: 0.06;
+  }
+  .kpi-label { font-size: 10px; color: var(--mut); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 5px; font-weight: 700; }
+  .kpi-value { font-size: 24px; font-weight: 800; color: var(--txt); letter-spacing: -0.5px; }
+  .kpi-sub { font-size: 11px; color: var(--dim); margin-top: 3px; }
+
+  /* SECTION TITLE */
+  .stitle {
+    font-size: 15px; font-weight: 700; color: var(--txt);
+    margin: 26px 0 12px; border-left: 3px solid var(--acc); padding-left: 12px;
+  }
+
+  /* CHARTS GRID */
+  .chart-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .chart-grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 8px; }
+  .chart-box {
+    background: var(--card); border-radius: 12px; padding: 18px;
+    border: 1px solid var(--border);
+  }
+  .chart-box-title { font-size: 12px; font-weight: 700; color: var(--txt); margin-bottom: 12px; }
+  .chart-wrap { position: relative; }
+
+  /* STATUS FILTER */
+  .status-filter { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .sf-label { font-size: 10px; color: var(--mut); font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; margin-right: 4px; }
+  .sf-btn {
+    display: flex; align-items: center; gap: 5px;
+    padding: 4px 12px; border: 1px solid var(--border);
+    border-radius: 20px; background: transparent; color: var(--dim);
+    cursor: pointer; font-size: 11px; font-weight: 500;
+    font-family: inherit; transition: all 0.15s;
+  }
+  .sf-btn.active {
+    border-color: var(--acc); background: rgba(59,130,246,0.12);
+    color: var(--acc); font-weight: 700;
+  }
+  .sf-count {
+    background: var(--border); color: var(--mut);
+    border-radius: 10px; padding: 0 6px; font-size: 10px;
+    font-weight: 700; min-width: 18px; text-align: center;
+  }
+  .sf-btn.active .sf-count { background: var(--acc); color: #fff; }
+
+  /* TABLE */
+  .tbl-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  thead th {
+    padding: 10px 12px; background: var(--card2); color: var(--mut);
+    font-weight: 700; text-align: left; border-bottom: 1px solid var(--border);
+    white-space: nowrap; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  thead th.r { text-align: right; }
+  tbody td {
+    padding: 9px 12px; color: var(--txt); border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  tbody td.r { text-align: right; white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--card); }
+  tbody tr:nth-child(odd) { background: var(--bg); }
+  .td-nw { white-space: nowrap; }
+
+  /* BADGE */
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 10px; font-weight: 700; white-space: nowrap;
+  }
+  .badge-active { background: var(--grnD); color: var(--grn); }
+  .badge-inactive { background: var(--redD); color: var(--red); }
+
+  /* EMPTY */
+  .empty-row td { padding: 20px 12px; color: var(--mut); text-align: center; font-size: 12px; font-style: italic; }
+
+  @media (max-width: 700px) {
+    .chart-grid-2, .chart-grid-2-1 { grid-template-columns: 1fr; }
+    .content { padding: 14px 12px 36px; }
+    .header { padding: 14px 12px 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="logo">M</div>
+    <div>
+      <div class="header-title">Masterplan — Dashboard de Mídia</div>
+      <div class="header-sub">Período: 01 a 30 de Abril de 2026</div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="setTab('overview')">📊 Visão Geral</button>
+    <button class="tab-btn" onclick="setTab('planeta')">⚡ Planeta Energia</button>
+    <button class="tab-btn" onclick="setTab('havaianas')">🩴 Havaianas</button>
+    <button class="tab-btn" onclick="setTab('usaflex')">👟 Usaflex</button>
+    <button class="tab-btn" onclick="setTab('marcenaria')">🪵 Masterplan Marcenaria</button>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- ═══════════ VISÃO GERAL ═══════════ -->
+  <div id="view-overview" class="view active">
+    <div class="kpi-row">
+      <div class="kpi" style="--kpi-color:var(--acc)">
+        <div class="kpi-label">Investimento Total (Geral)</div>
+        <div class="kpi-value">R$ 20.213,00</div>
+        <div class="kpi-sub">4 empresas • Abril 2026</div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--grn)">
+        <div class="kpi-label">Maior Investimento</div>
+        <div class="kpi-value">Planeta Energia</div>
+        <div class="kpi-sub">R$ 15.131,00</div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--pur)">
+        <div class="kpi-label">Conversões Google</div>
+        <div class="kpi-value">1.057</div>
+        <div class="kpi-sub">Pesquisa (569) + PMax (488)</div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--cyn)">
+        <div class="kpi-label">Total Conversas Meta</div>
+        <div class="kpi-value">1.503</div>
+        <div class="kpi-sub">WhatsApp / Messenger</div>
+      </div>
+    </div>
+
+    <div class="chart-grid-2">
+      <div class="chart-box">
+        <div class="chart-box-title">Investimento por Empresa</div>
+        <div class="chart-wrap" style="height:240px"><canvas id="ch-ov-bar"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-box-title">Distribuição do Orçamento</div>
+        <div class="chart-wrap" style="height:240px"><canvas id="ch-ov-pie"></canvas></div>
+      </div>
+    </div>
+
+    <h3 class="stitle">Comparativo de Canais por Empresa</h3>
+    <div class="chart-box" style="margin-bottom:14px">
+      <div class="chart-wrap" style="height:260px"><canvas id="ch-ov-multi"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ PLANETA ENERGIA ═══════════ -->
+  <div id="view-planeta" class="view">
+    <div class="kpi-row">
+      <div class="kpi" style="--kpi-color:var(--acc)">
+        <div class="kpi-label">Investimento Total</div>
+        <div class="kpi-value">R$ 15.131,00</div>
+        <div class="kpi-sub">Meta + Google + GMN</div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--grn)">
+        <div class="kpi-label">Conversões Google</div>
+        <div class="kpi-value">1.057</div>
+        <div class="kpi-sub">CPA médio: R$ 11,24</div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--pur)">
+        <div class="kpi-label">Conversas Meta</div>
+        <div class="kpi-value">248</div>
+        <div class="kpi-sub">WhatsApp iniciadas</div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--org)">
+        <div class="kpi-label">Cliques Google</div>
+        <div class="kpi-value">3.822</div>
+        <div class="kpi-sub">CTR médio: 5,10%</div>
+      </div>
+    </div>
+
+    <div class="chart-grid-2">
+      <div class="chart-box">
+        <div class="chart-box-title">Distribuição de Investimento por Canal</div>
+        <div class="chart-wrap" style="height:240px"><canvas id="ch-pl-pie"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-box-title">Google Ads — Conversões por Campanha</div>
+        <div class="chart-wrap" style="height:240px"><canvas id="ch-pl-conv"></canvas></div>
+      </div>
+    </div>
+
+    <h3 class="stitle">Google Ads — Pesquisa</h3>
+    <div class="kpi-row">
+      <div class="kpi" style="--kpi-color:var(--grn)">
+        <div class="kpi-label">Conversões</div><div class="kpi-value">569</div><div class="kpi-sub">Taxa: 31,98%</div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--org)">
+        <div class="kpi-label">CPA</div><div class="kpi-value">R$ 12,79</div><div class="kpi-sub">Custo por conversão</div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--acc)">
+        <div class="kpi-label">Cliques</div><div class="kpi-value">1.779</div><div class="kpi-sub">CTR: 5,89%</div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--red)">
+        <div class="kpi-label">Investimento</div><div class="kpi-value">R$ 7.278,19</div><div class="kpi-sub">Orçamento: R$ 280/dia</div>
+      </div>
+    </div>
+
+    <h3 class="stitle">Top Palavras-chave (Google Pesquisa)</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>Palavra-chave</th><th class="r">Cliques</th><th class="r">Impr.</th>
+          <th class="r">Conv.</th><th class="r">Custo</th><th class="r">CTR</th><th class="r">Taxa Conv.</th>
+        </tr></thead>
+        <tbody id="tbl-kw"></tbody>
+      </table>
+    </div>
+
+    <h3 class="stitle">Google Ads — Performance Max</h3>
+    <div class="kpi-row">
+      <div class="kpi" style="--kpi-color:var(--grn)"><div class="kpi-label">Conversões</div><div class="kpi-value">488</div><div class="kpi-sub">Taxa: 12,73%</div></div>
+      <div class="kpi" style="--kpi-color:var(--org)"><div class="kpi-label">CPA</div><div class="kpi-value">R$ 9,35</div><div class="kpi-sub">Custo por conversão</div></div>
+      <div class="kpi" style="--kpi-color:var(--pur)"><div class="kpi-label">Valor Conv.</div><div class="kpi-value">R$ 488,00</div><div class="kpi-sub">ROAS: 0,11</div></div>
+      <div class="kpi" style="--kpi-color:var(--red)"><div class="kpi-label">Investimento</div><div class="kpi-value">R$ 4.560,37</div><div class="kpi-sub">Orçamento: R$ 150/dia</div></div>
+    </div>
+
+    <h3 class="stitle">Google Maps — Perfil da Empresa</h3>
+    <div class="kpi-row">
+      <div class="kpi" style="--kpi-color:var(--acc)"><div class="kpi-label">Gasto GMN</div><div class="kpi-value">R$ 1.295,32</div><div class="kpi-sub">R$ 50/dia</div></div>
+      <div class="kpi" style="--kpi-color:var(--cyn)"><div class="kpi-label">Impressões</div><div class="kpi-value">10.400</div></div>
+      <div class="kpi" style="--kpi-color:var(--grn)"><div class="kpi-label">Cliques</div><div class="kpi-value">996</div></div>
+      <div class="kpi" style="--kpi-color:var(--org)"><div class="kpi-label">Chamadas</div><div class="kpi-value">23</div></div>
+    </div>
+
+    <h3 class="stitle" id="pl-meta-title">Meta Ads — Campanhas</h3>
+    <div class="status-filter" id="sf-planeta"></div>
+    <div class="tbl-wrap"><table><thead><tr>
+      <th>Campanha</th><th>Status</th><th class="r">Invest.</th>
+      <th class="r">Alcance</th><th class="r">Impr.</th>
+      <th class="r">Resultados</th><th>Tipo</th><th class="r">CPR</th>
+    </tr></thead><tbody id="tbl-planeta"></tbody></table></div>
+  </div>
+
+  <!-- ═══════════ HAVAIANAS ═══════════ -->
+  <div id="view-havaianas" class="view">
+    <div class="kpi-row">
+      <div class="kpi" style="--kpi-color:var(--pnk)"><div class="kpi-label">Investimento Total</div><div class="kpi-value" id="hav-total"></div><div class="kpi-sub">Abril 2026</div></div>
+      <div class="kpi" style="--kpi-color:var(--grn)"><div class="kpi-label">Conversas WhatsApp</div><div class="kpi-value">794</div><div class="kpi-sub">CPR: R$ 1,26</div></div>
+      <div class="kpi" style="--kpi-color:var(--cyn)"><div class="kpi-label">Alcance Total</div><div class="kpi-value">367.884</div><div class="kpi-sub">653.708 impressões</div></div>
+      <div class="kpi" style="--kpi-color:var(--acc)"><div class="kpi-label">Cliques no Link</div><div class="kpi-value" id="hav-lc"></div></div>
+      <div class="kpi" style="--kpi-color:var(--pur)"><div class="kpi-label">Vis. Landing Page</div><div class="kpi-value">728</div><div class="kpi-sub">Campanha HavaBazar</div></div>
+    </div>
+    <div class="chart-grid-2-1">
+      <div class="chart-box">
+        <div class="chart-box-title">Investimento por Campanha</div>
+        <div class="chart-wrap" style="height:260px"><canvas id="ch-hav-bar"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-box-title">Status das Campanhas</div>
+        <div class="chart-wrap" style="height:260px"><canvas id="ch-hav-pie"></canvas></div>
+      </div>
+    </div>
+    <h3 class="stitle" id="hav-meta-title">Meta Ads — Campanhas</h3>
+    <div class="status-filter" id="sf-havaianas"></div>
+    <div class="tbl-wrap"><table><thead><tr>
+      <th>Campanha</th><th>Status</th><th class="r">Invest.</th>
+      <th class="r">Alcance</th><th class="r">Impr.</th>
+      <th class="r">Resultados</th><th>Tipo</th><th class="r">CPM</th><th class="r">CTR</th>
+    </tr></thead><tbody id="tbl-havaianas"></tbody></table></div>
+  </div>
+
+  <!-- ═══════════ USAFLEX ═══════════ -->
+  <div id="view-usaflex" class="view">
+    <div class="kpi-row">
+      <div class="kpi" style="--kpi-color:var(--acc)"><div class="kpi-label">Investimento Total</div><div class="kpi-value" id="usa-total"></div><div class="kpi-sub">Abril 2026</div></div>
+      <div class="kpi" style="--kpi-color:var(--grn)"><div class="kpi-label">Conversas WhatsApp</div><div class="kpi-value" id="usa-conv"></div><div class="kpi-sub" id="usa-cpr"></div></div>
+      <div class="kpi" style="--kpi-color:var(--pur)"><div class="kpi-label">Landing Page Views</div><div class="kpi-value">2.341</div><div class="kpi-sub">Campanhas Bazar</div></div>
+      <div class="kpi" style="--kpi-color:var(--org)"><div class="kpi-label">Campanhas Ativas</div><div class="kpi-value" id="usa-ac"></div><div class="kpi-sub" id="usa-ic"></div></div>
+    </div>
+    <div class="chart-grid-2">
+      <div class="chart-box">
+        <div class="chart-box-title">Distribuição de Investimento</div>
+        <div class="chart-wrap" style="height:240px"><canvas id="ch-usa-pie"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-box-title">Conversas por Campanha (WPP)</div>
+        <div class="chart-wrap" style="height:240px"><canvas id="ch-usa-bar"></canvas></div>
+      </div>
+    </div>
+    <h3 class="stitle" id="usa-meta-title">Campanhas Meta Ads</h3>
+    <div class="status-filter" id="sf-usaflex"></div>
+    <div class="tbl-wrap"><table><thead><tr>
+      <th>Campanha</th><th>Status</th><th class="r">Invest.</th>
+      <th class="r">Alcance</th><th class="r">Impr.</th>
+      <th class="r">Resultados</th><th>Tipo</th><th class="r">Conversas</th>
+    </tr></thead><tbody id="tbl-usaflex"></tbody></table></div>
+  </div>
+
+  <!-- ═══════════ MARCENARIA ═══════════ -->
+  <div id="view-marcenaria" class="view">
+    <div class="kpi-row">
+      <div class="kpi" style="--kpi-color:var(--org)"><div class="kpi-label">Investimento Total</div><div class="kpi-value" id="marc-total"></div><div class="kpi-sub">Meta + Google Maps</div></div>
+      <div class="kpi" style="--kpi-color:var(--grn)"><div class="kpi-label">Conversas WhatsApp</div><div class="kpi-value">32</div><div class="kpi-sub" id="marc-cpr"></div></div>
+      <div class="kpi" style="--kpi-color:var(--cyn)"><div class="kpi-label">Alcance Meta</div><div class="kpi-value">21.429</div><div class="kpi-sub">36.767 impressões</div></div>
+      <div class="kpi" style="--kpi-color:var(--acc)"><div class="kpi-label">Cliques no Link</div><div class="kpi-value">224</div><div class="kpi-sub">Meta Ads</div></div>
+    </div>
+
+    <h3 class="stitle">Google Maps — Perfil da Empresa</h3>
+    <div class="kpi-row">
+      <div class="kpi" style="--kpi-color:var(--acc)"><div class="kpi-label">Gasto GMN</div><div class="kpi-value">R$ 732,61</div><div class="kpi-sub">R$ 30/dia</div></div>
+      <div class="kpi" style="--kpi-color:var(--cyn)"><div class="kpi-label">Impressões</div><div class="kpi-value">51.500</div></div>
+      <div class="kpi" style="--kpi-color:var(--grn)"><div class="kpi-label">Cliques</div><div class="kpi-value">3.850</div></div>
+      <div class="kpi" style="--kpi-color:var(--org)"><div class="kpi-label">Chamadas</div><div class="kpi-value">20</div></div>
+    </div>
+
+    <h3 class="stitle">Meta Ads — Campanhas</h3>
+    <div class="status-filter" id="sf-marc-camps"></div>
+    <div class="tbl-wrap"><table><thead><tr>
+      <th>Campanha</th><th>Status</th><th class="r">Invest.</th>
+      <th class="r">Alcance</th><th class="r">Impr.</th>
+      <th class="r">Conversas</th><th class="r">Cliques Link</th><th class="r">CPM</th>
+    </tr></thead><tbody id="tbl-marc-camps"></tbody></table></div>
+
+    <h3 class="stitle">Conjuntos de Anúncios</h3>
+    <div class="chart-grid-2" style="margin-bottom:14px">
+      <div class="chart-box">
+        <div class="chart-box-title">Resultados por Conjunto</div>
+        <div class="chart-wrap" style="height:180px"><canvas id="ch-marc-res"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-box-title">Investimento por Conjunto</div>
+        <div class="chart-wrap" style="height:180px"><canvas id="ch-marc-pie"></canvas></div>
+      </div>
+    </div>
+    <div class="status-filter" id="sf-marc-sets"></div>
+    <div class="tbl-wrap"><table><thead><tr>
+      <th>Conjunto de Anúncios</th><th>Status</th><th class="r">Invest.</th>
+      <th class="r">Conversas</th><th class="r">CPR</th>
+    </tr></thead><tbody id="tbl-marc-sets"></tbody></table></div>
+  </div>
+
+</div><!-- /content -->
+
+<script>
+// ═══════════ DATA ═══════════
+const PC = ["#3B82F6","#10B981","#F59E0B","#EC4899","#8B5CF6","#06B6D4","#EF4444","#84CC16","#F97316","#14B8A6","#E879F9","#FB923C"];
+
+const planetaMetaCamps = [
+  { n: "[RMKT]-[SITE]-[CARRINHO]-[26/03]", s: "inactive", sp: 1.68, rc: 124, imp: 126, res: null, ind: "–", cpr: null },
+  { n: "[REC]-[FRETE+MATERIAL]-02/02", s: "active", sp: 362.22, rc: 207533, imp: 340683, res: 207533, ind: "Alcance", cpr: 1.75 },
+  { n: "[CATALAGO]-[ADV+]-[DADOS CARRINHO]-[15/04]", s: "active", sp: 416.51, rc: 11511, imp: 28761, res: 128, ind: "Add to Cart", cpr: 3.25 },
+  { n: "[CATALAGO]-[ADV+]-[COMPRA]-[15/04]", s: "inactive", sp: 107.12, rc: 3017, imp: 3717, res: null, ind: "–", cpr: null },
+  { n: "[P1]-[CHEQUE MORADIA]-[IG/FB]-[20/02]", s: "active", sp: 582.04, rc: 24680, imp: 53674, res: 232, ind: "Conversas", cpr: 2.51 },
+  { n: "[CATALAGO]-[ADV+]-[COMPRA]-[20/04]", s: "inactive", sp: 71.22, rc: 2242, imp: 2308, res: null, ind: "–", cpr: null },
+  { n: "[TURBO]-[09/04] FRETE GRÁTIS", s: "inactive", sp: 48.03, rc: 3719, imp: 5157, res: 76, ind: "Link Click", cpr: 0.63 },
+  { n: "[FRIO]-[DVR/CAMERAS]-[ADV]-[14/04]", s: "inactive", sp: 38.33, rc: 571, imp: 722, res: null, ind: "–", cpr: null },
+  { n: "[MORNO]-[SITE]-[ENTREGA]-[17/04]", s: "inactive", sp: 165.07, rc: 14468, imp: 21819, res: 456, ind: "Landing Page", cpr: 0.36 },
+  { n: "[CATALAGO]-[SEMELH.]-[ADV+]-[23/04]", s: "inactive", sp: 83.41, rc: 4213, imp: 7344, res: 12, ind: "Add to Cart", cpr: 6.95 },
+  { n: "[P1]-[CHEQUE MORADIA]-[IG/FB]-[24/04]", s: "inactive", sp: 50.66, rc: 2873, imp: 4480, res: 4, ind: "Conversas", cpr: 12.67 },
+  { n: "[MORNO]-[BRANDING]-[PROMOÇÃO]-[27/04]", s: "inactive", sp: 42.57, rc: 19848, imp: 28922, res: 19848, ind: "Alcance", cpr: 2.14 },
+  { n: "[P1]-[CHEQUE MORADIA]-[IG/FB]-[30/04]", s: "active", sp: 28.17, rc: 1942, imp: 2299, res: 12, ind: "Conversas", cpr: 2.35 },
+];
+const planetaKW = [
+  { kw: "loja de eletrica perto de mim", cl: 401, imp: 6144, conv: 126, cost: 1581.97, ctr: 6.53, cr: 31.42 },
+  { kw: "[comprar material elétrico]", cl: 309, imp: 3557, conv: 108, cost: 1236.85, ctr: 8.69, cr: 34.95 },
+  { kw: "loja iluminação", cl: 308, imp: 6565, conv: 95, cost: 1230.82, ctr: 4.69, cr: 30.84 },
+  { kw: "cabos eletricos", cl: 219, imp: 7699, conv: 81, cost: 983.41, ctr: 2.84, cr: 36.99 },
+  { kw: "[material elétrico]", cl: 135, imp: 1767, conv: 47, cost: 576.38, ctr: 7.64, cr: 34.81 },
+  { kw: "[loja de material elétrico]", cl: 141, imp: 1153, conv: 40, cost: 594.11, ctr: 12.23, cr: 28.37 },
+  { kw: "distribuidora material elétrico", cl: 48, imp: 562, conv: 14, cost: 206.34, ctr: 8.54, cr: 29.17 },
+  { kw: "loja material elétrico perto", cl: 56, imp: 544, conv: 16, cost: 232.97, ctr: 10.29, cr: 28.57 },
+];
+const havCamps = [
+  { n: "[MORNO]-[HAV]-[WPP]-[MF]-[01/12]", s: "inactive", sp: 34.55, rc: 6935, imp: 7947, res: 30, ind: "Conversas", cpm: 4.35, lc: 79, ctr: 0.99 },
+  { n: "[TURBO]-[20/01] Havaianas iFood", s: "active", sp: 310.13, rc: 39156, imp: 59737, res: 1667, ind: "Visitas perfil", cpm: 5.19, lc: 1615, ctr: 2.70 },
+  { n: "[FRIO]-[REC LOCAL]-[FORMOSA]-[10/02]", s: "inactive", sp: 41.54, rc: 30626, imp: 40715, res: 30626, ind: "Alcance", cpm: 1.02, lc: 0, ctr: 0 },
+  { n: "[MORNO]-[HAVABAZAR]-[TRAFEGO]-[24/03]", s: "inactive", sp: 115.55, rc: 15578, imp: 23198, res: 728, ind: "Landing Page", cpm: 4.98, lc: 1082, ctr: 4.66 },
+  { n: "[MORNO]-[Vini Jr.]-[WPP]-[MF]-[01/04]", s: "active", sp: 891.27, rc: 63349, imp: 178336, res: 709, ind: "Conversas", cpm: 5.00, lc: 1789, ctr: 1.00 },
+  { n: "[FRIO]-[REC]-[Vini.Jr]-[06/04]", s: "inactive", sp: 356.67, rc: 197629, imp: 324473, res: 197629, ind: "Alcance", cpm: 1.10, lc: 0, ctr: 0 },
+  { n: "[MORNO]-[Vini Jr.]-[WPP]-[M]-[11/04]", s: "inactive", sp: 63.59, rc: 8088, imp: 11538, res: 24, ind: "Conversas", cpm: 5.51, lc: 67, ctr: 0.58 },
+  { n: "[TURBO]-[27/04] Dia das Mães", s: "active", sp: 34.35, rc: 3968, imp: 4663, res: 125, ind: "Visitas perfil", cpm: 7.37, lc: 112, ctr: 2.40 },
+  { n: "[MORNO]-[DIA DAS MAES]-[FM]-[30/04]", s: "active", sp: 18.54, rc: 2555, imp: 3101, res: 31, ind: "Conversas", cpm: 5.98, lc: 81, ctr: 2.61 },
+];
+const usaCamps = [
+  { n: "[MORNO]-[WPP-VENDA]-[PQS]-[18/02]", s: "inactive", sp: 180.60, rc: 11064, imp: 19290, res: 62, ind: "Conversas", conv: 62 },
+  { n: "[MORNO]-[WPP VENDA]-[P.VARGAS]-[14/03]", s: "inactive", sp: 12.50, rc: 857, imp: 1052, res: 8, ind: "Conversas", conv: 8 },
+  { n: "[ABERTO]-[REC]-[F]-[PROMO]-[26/03]", s: "inactive", sp: 141.67, rc: 82500, imp: 137522, res: 82500, ind: "Alcance", conv: 0 },
+  { n: "[VENDA]-[WPP-SEMELH.]-[IT.CENTER]", s: "active", sp: 669.84, rc: 25915, imp: 64987, res: 261, ind: "Conversas", conv: 261 },
+  { n: "[MORNO]-[REC]-[FALTA 3 DIAS]-[12/04]", s: "inactive", sp: 29.75, rc: 23559, imp: 24635, res: 23559, ind: "Alcance", conv: 0 },
+  { n: "[MORNO]-[TRAFEGO]-[BAZAR]-[11/04]", s: "inactive", sp: 447.78, rc: 57141, imp: 105996, res: 1948, ind: "Landing Page", conv: 0 },
+  { n: "[RMKT]-[BAZAR]-[13/04]", s: "inactive", sp: 42.92, rc: 6005, imp: 6798, res: 393, ind: "Landing Page", conv: 0 },
+  { n: "[FRIO]-[REC INVERNO]-[IG/FB]-[20/04]", s: "inactive", sp: 115.64, rc: 52394, imp: 86388, res: 52394, ind: "Alcance", conv: 0 },
+  { n: "[MORNO]-[ENGAJ]-[WPP]-[20/04]", s: "inactive", sp: 40.99, rc: 1650, imp: 2476, res: null, ind: "–", conv: 0 },
+  { n: "[MORNO]-[ENGAJ]-[WPP]-[23/04]", s: "inactive", sp: 7.07, rc: 463, imp: 596, res: 1, ind: "Conversas", conv: 1 },
+  { n: "[MORNO]-[WPP]-[CASTANHEIRA]-[23/04]", s: "active", sp: 153.67, rc: 8070, imp: 12706, res: 67, ind: "Conversas", conv: 67 },
+  { n: "[REC]-[ABERTO]-[TENIS]-[27/04]", s: "active", sp: 69.16, rc: 34669, imp: 43939, res: 34669, ind: "Alcance", conv: 0 },
+  { n: "[VENDA]-[WPP-FRIO]-[IT.CENTER]-[28/04]", s: "active", sp: 53.77, rc: 3297, imp: 4261, res: 30, ind: "Conversas", conv: 30 },
+];
+const marcCamps = [
+  { n: "[LEADS]-[TESTE PUBLICO]-[ELETROSTATICO]-[26/02]", s: "inactive", sp: 488.08, rc: 19360, imp: 34451, res: 31, ind: "Conversas", lc: 212, cpm: 14.17 },
+  { n: "[WPP]-[MENSAGEM]-[PINTURA-ELETROSTÁTICA]-[14/03]", s: "inactive", sp: 29.90, rc: 2069, imp: 2316, res: 1, ind: "Conversas", lc: 12, cpm: 12.91 },
+];
+const marcSets = [
+  { n: "Melhoria da Casa / DIY / Público Amplo", s: "not_delivering", sp: 488.08, res: 31, cpr: 15.74 },
+  { n: "Casa / Marcenaria / Residencial", s: "not_delivering", sp: 29.90, res: 1, cpr: 29.90 },
+];
+const marcGMN = { sp: 732.61, imp: 51500, cl: 3850, calls: 20 };
+
+// ═══════════ HELPERS ═══════════
+function fmt(n) {
+  if (n == null || isNaN(n)) return "–";
+  if (n >= 1e6) return (n/1e6).toFixed(1)+"M";
+  if (n >= 1e3) return (n/1e3).toFixed(1)+"K";
+  return n.toLocaleString("pt-BR");
+}
+function fB(n) {
+  if (n == null || isNaN(n)) return "–";
+  return "R$ " + n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fP(n) {
+  if (n == null || isNaN(n)) return "–";
+  return n.toFixed(2)+"%";
+}
+function badge(s) {
+  const v = (s||"").toLowerCase();
+  const active = ["active","ativada","enabled"].includes(v);
+  const noDeliver = v === "not_delivering";
+  if (active) return '<span class="badge badge-active">Ativa</span>';
+  if (noDeliver) return '<span class="badge badge-inactive">Sem veiculação</span>';
+  return '<span class="badge badge-inactive">Inativa</span>';
+}
+function trunc(s, n) { return s.length > n ? s.substring(0, n)+"..." : s; }
+
+function filterCamps(camps, key) {
+  if (key === "active") return camps.filter(c => c.s === "active");
+  if (key === "inactive") return camps.filter(c => c.s !== "active");
+  return camps;
+}
+function getCounts(camps) {
+  return {
+    all: camps.length,
+    active: camps.filter(c => c.s === "active").length,
+    inactive: camps.filter(c => c.s !== "active").length,
+  };
+}
+
+// Chart defaults
+Chart.defaults.color = "#94A3B8";
+Chart.defaults.borderColor = "#1B2640";
+Chart.defaults.font.family = "'DM Sans', system-ui, sans-serif";
+
+function chartCfg() {
+  return {
+    plugins: { legend: { labels: { font: { size: 10 }, boxWidth: 12, padding: 10 } }, tooltip: { backgroundColor: "#0E1320", borderColor: "#1B2640", borderWidth: 1, titleColor: "#94A3B8", bodyColor: "#E2E8F0" } },
+    scales: {},
+  };
+}
+function noAxes(cfg) { cfg.scales = undefined; return cfg; }
+
+const charts = {};
+function mkChart(id, type, data, options) {
+  if (charts[id]) charts[id].destroy();
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  charts[id] = new Chart(ctx, { type, data, options });
+}
+
+// ═══════════ STATUS FILTER ═══════════
+function makeFilter(containerId, camps, tableId, renderFn, titleId, titleBase) {
+  let current = "all";
+  const container = document.getElementById(containerId);
+
+  function render() {
+    const counts = getCounts(camps);
+    container.innerHTML = `
+      <span class="sf-label">Filtrar por status:</span>
+      ${[{k:"all",l:"Todos",c:counts.all},{k:"active",l:"Ativas",c:counts.active},{k:"inactive",l:"Inativas",c:counts.inactive}]
+        .map(o => `<button class="sf-btn ${current===o.k?'active':''}" onclick="__sf_${containerId}('${o.k}')">
+          ${o.l}<span class="sf-count">${o.c}</span></button>`).join('')}
+    `;
+    if (titleId) {
+      const ac = counts.active, ic = counts.inactive;
+      document.getElementById(titleId).textContent = `${titleBase} (${ac} ativas / ${ic} inativas)`;
+    }
+    renderFn(filterCamps(camps, current));
+  }
+
+  window[`__sf_${containerId}`] = function(key) { current = key; render(); };
+  render();
+}
+
+// ═══════════ TABLE RENDERERS ═══════════
+function renderKW() {
+  const tb = document.getElementById("tbl-kw");
+  tb.innerHTML = planetaKW.map(r => `<tr>
+    <td>${r.kw}</td>
+    <td class="r">${fmt(r.cl)}</td><td class="r">${fmt(r.imp)}</td>
+    <td class="r">${fmt(r.conv)}</td><td class="r td-nw">${fB(r.cost)}</td>
+    <td class="r">${fP(r.ctr)}</td><td class="r">${fP(r.cr)}</td>
+  </tr>`).join('');
+}
+
+function renderPlaneta(data) {
+  const tb = document.getElementById("tbl-planeta");
+  if (!data.length) { tb.innerHTML = '<tr class="empty-row"><td colspan="8">Nenhuma campanha encontrada para este filtro.</td></tr>'; return; }
+  tb.innerHTML = data.map(r => `<tr>
+    <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis">${r.n}</td>
+    <td>${badge(r.s)}</td>
+    <td class="r td-nw">${fB(r.sp)}</td>
+    <td class="r">${fmt(r.rc)}</td><td class="r">${fmt(r.imp)}</td>
+    <td class="r">${r.res ? fmt(r.res) : "–"}</td>
+    <td style="font-size:10px;color:var(--dim)">${r.ind}</td>
+    <td class="r td-nw">${r.cpr ? fB(r.cpr) : "–"}</td>
+  </tr>`).join('');
+}
+
+function renderHavaianas(data) {
+  const tb = document.getElementById("tbl-havaianas");
+  if (!data.length) { tb.innerHTML = '<tr class="empty-row"><td colspan="9">Nenhuma campanha encontrada para este filtro.</td></tr>'; return; }
+  tb.innerHTML = data.map(r => `<tr>
+    <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis">${r.n}</td>
+    <td>${badge(r.s)}</td>
+    <td class="r td-nw">${fB(r.sp)}</td>
+    <td class="r">${fmt(r.rc)}</td><td class="r">${fmt(r.imp)}</td>
+    <td class="r">${r.res ? fmt(r.res) : "–"}</td>
+    <td style="font-size:10px;color:var(--dim)">${r.ind}</td>
+    <td class="r td-nw">${r.cpm ? fB(r.cpm) : "–"}</td>
+    <td class="r">${r.ctr ? fP(r.ctr) : "–"}</td>
+  </tr>`).join('');
+}
+
+function renderUsaflex(data) {
+  const tb = document.getElementById("tbl-usaflex");
+  if (!data.length) { tb.innerHTML = '<tr class="empty-row"><td colspan="8">Nenhuma campanha encontrada para este filtro.</td></tr>'; return; }
+  tb.innerHTML = data.map(r => `<tr>
+    <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis">${r.n}</td>
+    <td>${badge(r.s)}</td>
+    <td class="r td-nw">${fB(r.sp)}</td>
+    <td class="r">${fmt(r.rc)}</td><td class="r">${fmt(r.imp)}</td>
+    <td class="r">${r.res ? fmt(r.res) : "–"}</td>
+    <td style="font-size:10px;color:var(--dim)">${r.ind}</td>
+    <td class="r">${fmt(r.conv)}</td>
+  </tr>`).join('');
+}
+
+function renderMarcCamps(data) {
+  const tb = document.getElementById("tbl-marc-camps");
+  if (!data.length) { tb.innerHTML = '<tr class="empty-row"><td colspan="8">Nenhuma campanha encontrada para este filtro.</td></tr>'; return; }
+  tb.innerHTML = data.map(r => `<tr>
+    <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis">${r.n}</td>
+    <td>${badge(r.s)}</td>
+    <td class="r td-nw">${fB(r.sp)}</td>
+    <td class="r">${fmt(r.rc)}</td><td class="r">${fmt(r.imp)}</td>
+    <td class="r">${fmt(r.res)}</td>
+    <td class="r">${fmt(r.lc)}</td>
+    <td class="r td-nw">${fB(r.cpm)}</td>
+  </tr>`).join('');
+}
+
+function renderMarcSets(data) {
+  const tb = document.getElementById("tbl-marc-sets");
+  if (!data.length) { tb.innerHTML = '<tr class="empty-row"><td colspan="5">Nenhum conjunto encontrado para este filtro.</td></tr>'; return; }
+  tb.innerHTML = data.map(r => `<tr>
+    <td>${r.n}</td>
+    <td>${badge(r.s)}</td>
+    <td class="r td-nw">${fB(r.sp)}</td>
+    <td class="r">${fmt(r.res)}</td>
+    <td class="r td-nw">${fB(r.cpr)}</td>
+  </tr>`).join('');
+}
+
+// ═══════════ INIT ═══════════
+function initCharts() {
+  const cfg = chartCfg();
+
+  // Overview bar
+  const ovData = [
+    { name: "Planeta Energia", meta: 1997, google: 11839, gmn: 1295, total: 15131, color: "#3B82F6" },
+    { name: "Havaianas", meta: 1866, google: 0, gmn: 0, total: 1866, color: "#EC4899" },
+    { name: "Usaflex", meta: 1965, google: 0, gmn: 0, total: 1965, color: "#8B5CF6" },
+    { name: "Masterplan Marc.", meta: 518, google: 0, gmn: 733, total: 1251, color: "#F59E0B" },
+  ];
+  mkChart("ch-ov-bar", "bar", {
+    labels: ovData.map(d => d.name),
+    datasets: [{ label: "Total (R$)", data: ovData.map(d => d.total), backgroundColor: ovData.map(d => d.color), borderRadius: 5, borderSkipped: false }]
+  }, { ...cfg, plugins: { ...cfg.plugins, legend: { display: false } }, scales: { x: { ticks: { font: { size: 10 } } }, y: { ticks: { callback: v => "R$"+(v/1000).toFixed(0)+"K", font: { size: 10 } } } } });
+
+  mkChart("ch-ov-pie", "doughnut",
+    { labels: ovData.map(d => d.name), datasets: [{ data: ovData.map(d => d.total), backgroundColor: ovData.map(d => d.color), borderWidth: 0 }] },
+    noAxes({ ...cfg }));
+
+  mkChart("ch-ov-multi", "bar", {
+    labels: ovData.map(d => d.name),
+    datasets: [
+      { label: "Meta Ads", data: ovData.map(d => d.meta), backgroundColor: "#3B82F6", borderRadius: 4 },
+      { label: "Google Ads", data: ovData.map(d => d.google), backgroundColor: "#10B981", borderRadius: 4 },
+      { label: "Google Maps", data: ovData.map(d => d.gmn), backgroundColor: "#F59E0B", borderRadius: 4 },
+    ]
+  }, { ...cfg, scales: { x: { ticks: { font: { size: 10 } } }, y: { ticks: { callback: v => "R$"+(v/1000).toFixed(0)+"K", font: { size: 10 } } } } });
+
+  // Planeta
+  const spCh = [
+    { name: "Meta Ads", value: Math.round(planetaMetaCamps.reduce((a,b)=>a+b.sp,0)) },
+    { name: "Google Pesquisa", value: 7278 },
+    { name: "Google PMax", value: 4560 },
+    { name: "Google Maps", value: 1295 },
+  ];
+  mkChart("ch-pl-pie", "doughnut",
+    { labels: spCh.map(d => d.name), datasets: [{ data: spCh.map(d => d.value), backgroundColor: PC.slice(0,4), borderWidth: 0 }] },
+    noAxes({ ...cfg }));
+  mkChart("ch-pl-conv", "bar", {
+    labels: ["Pesquisa", "PMax"],
+    datasets: [{ label: "Conversões", data: [569, 488], backgroundColor: "#3B82F6", borderRadius: 5 }]
+  }, { ...cfg, plugins: { ...cfg.plugins, legend: { display: false } }, scales: { x: { ticks: { font: { size: 11 } } }, y: { ticks: { font: { size: 11 } } } } });
+
+  // Havaianas
+  const tHavSp = havCamps.reduce((a,b)=>a+b.sp,0);
+  const tHavLc = havCamps.reduce((a,b)=>a+(b.lc||0),0);
+  document.getElementById("hav-total").textContent = fB(tHavSp);
+  document.getElementById("hav-lc").textContent = fmt(tHavLc);
+  const havAc = havCamps.filter(c => c.s==="active").length;
+  const havIc = havCamps.length - havAc;
+
+  const havBarData = havCamps.map(c => ({ name: trunc(c.n, 24), spend: c.sp }));
+  mkChart("ch-hav-bar", "bar", {
+    labels: havBarData.map(d => d.name),
+    datasets: [{ label: "Invest. (R$)", data: havBarData.map(d => d.spend), backgroundColor: "#EC4899", borderRadius: [0,5,5,0], indexAxis: "y" }]
+  }, { ...cfg, indexAxis: "y", plugins: { ...cfg.plugins, legend: { display: false } }, scales: { x: { ticks: { font: { size: 10 } } }, y: { ticks: { font: { size: 9 } } } } });
+
+  mkChart("ch-hav-pie", "doughnut", {
+    labels: ["Ativas", "Inativas"],
+    datasets: [{ data: [havAc, havIc], backgroundColor: ["#10B981","#EF4444"], borderWidth: 0 }]
+  }, noAxes({ ...cfg }));
+
+  // Usaflex
+  const tUsaSp = usaCamps.reduce((a,b)=>a+b.sp,0);
+  const convC = usaCamps.filter(c => c.conv > 0 && c.ind === "Conversas");
+  const tConvSp = convC.reduce((a,b)=>a+b.sp,0);
+  const tConvR = convC.reduce((a,b)=>a+b.conv,0);
+  const usaAc = usaCamps.filter(c => c.s==="active").length;
+  const usaIc = usaCamps.length - usaAc;
+  document.getElementById("usa-total").textContent = fB(tUsaSp);
+  document.getElementById("usa-conv").textContent = fmt(tConvR);
+  document.getElementById("usa-cpr").textContent = "CPR: " + fB(tConvSp/tConvR);
+  document.getElementById("usa-ac").textContent = usaAc;
+  document.getElementById("usa-ic").textContent = usaIc + " inativas";
+
+  mkChart("ch-usa-pie", "doughnut", {
+    labels: usaCamps.map(c => trunc(c.n, 20)),
+    datasets: [{ data: usaCamps.map(c => Math.round(c.sp)), backgroundColor: PC, borderWidth: 0 }]
+  }, noAxes({ ...cfg }));
+  mkChart("ch-usa-bar", "bar", {
+    labels: convC.map(c => trunc(c.n, 18)),
+    datasets: [{ label: "Conversas", data: convC.map(c => c.conv), backgroundColor: "#10B981", borderRadius: 5 }]
+  }, { ...cfg, plugins: { ...cfg.plugins, legend: { display: false } }, scales: { x: { ticks: { font: { size: 9 }, maxRotation: 15 } }, y: {} } });
+
+  // Marcenaria
+  const tMarcMeta = marcCamps.reduce((a,b)=>a+b.sp,0);
+  const tMarcAll = tMarcMeta + marcGMN.sp;
+  document.getElementById("marc-total").textContent = fB(tMarcAll);
+  document.getElementById("marc-cpr").textContent = "CPR: " + fB(tMarcMeta/32);
+
+  mkChart("ch-marc-res", "bar", {
+    labels: marcSets.map(s => trunc(s.n, 22)),
+    datasets: [{ label: "Conversas", data: marcSets.map(s => s.res||0), backgroundColor: "#F59E0B", borderRadius: [0,5,5,0], indexAxis: "y" }]
+  }, { ...cfg, indexAxis: "y", plugins: { ...cfg.plugins, legend: { display: false } }, scales: { x: { ticks: { font: { size: 10 } } }, y: { ticks: { font: { size: 9 } } } } });
+
+  mkChart("ch-marc-pie", "doughnut", {
+    labels: marcSets.map(s => trunc(s.n, 20)),
+    datasets: [{ data: marcSets.map(s => Math.round(s.sp)), backgroundColor: PC, borderWidth: 0 }]
+  }, noAxes({ ...cfg }));
+}
+
+function initTables() {
+  renderKW();
+  makeFilter("sf-planeta", planetaMetaCamps, "tbl-planeta", renderPlaneta, "pl-meta-title", "Meta Ads — Campanhas");
+  makeFilter("sf-havaianas", havCamps, "tbl-havaianas", renderHavaianas, "hav-meta-title", "Meta Ads — Campanhas");
+  makeFilter("sf-usaflex", usaCamps, "tbl-usaflex", renderUsaflex, "usa-meta-title", "Campanhas Meta Ads");
+  makeFilter("sf-marc-camps", marcCamps, "tbl-marc-camps", renderMarcCamps, null, null);
+  makeFilter("sf-marc-sets", marcSets, "tbl-marc-sets", renderMarcSets, null, null);
+}
+
+// ═══════════ TAB SWITCHING ═══════════
+function setTab(id) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("view-"+id).classList.add("active");
+  const tabs = ["overview","planeta","havaianas","usaflex","marcenaria"];
+  document.querySelectorAll(".tab-btn")[tabs.indexOf(id)].classList.add("active");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initCharts();
+  initTables();
+});
+</script>
+</body>
+</html>
